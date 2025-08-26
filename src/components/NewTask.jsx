@@ -7,9 +7,10 @@ export default function NewTask({ onA }) {
     setEneteredTask(event.target.value);
   }
 
-  function handleClick() {
+  function handleClick(e) {
     setEneteredTask("");
     onA(enteredTask);
+    e.target.value = "";
   }
 
   return (

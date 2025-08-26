@@ -18,12 +18,16 @@ function App() {
   //Загрузка из базы данных проектов
   useEffect(() => {
     async function loadData() {
-      let { data, error } = await supabase.from("Projects").select("*");
-      if (error) {
-        console.error(error);
+      let { data: projects, error: errorProject } = await supabase
+        .from("Projects")
+        .select("*");
+
+      if (errorProject) {
+        console.error(errorProject);
       }
+
       setProjectsState((prevState) => {
-        return { ...prevState, projects: data };
+        return { ...prevState, projects };
       });
     }
     loadData();
@@ -32,24 +36,31 @@ function App() {
   //когда нажимаем на кнопку addTask (app -> selectedProject -> tasks -> newTask)
   //обновляет состояние проекта
   //и добавляет задачу в состояние
-  function handleAddTask(text) {
-    setProjectsState((prevState) => {
-      const taskId = Math.random();
-
-      const newTask = {
+  async function handleAddTask(text) {
+    const { data, error } = await supabase
+      .from("Tasks")
+      .insert({
+        projectId: projectsState.selectedProjectId,
         text: text,
-        projectId: prevState.selectedProjectId,
-        id: taskId,
-      };
+      })
+      .select()
+      .single();
 
+    if (error) {
+      console.error(error);
+    }
+
+    setProjectsState((prevState) => {
       return {
         ...prevState,
-        tasks: [newTask, ...prevState.tasks],
+        tasks: [data, ...prevState.tasks],
       };
     });
   }
 
-  function handleDeleteTask(id) {
+  async function handleDeleteTask(id) {
+    await supabase.from("Tasks").delete().eq("id", id);
+
     setProjectsState((prevState) => {
       return {
         ...prevState,
@@ -81,38 +92,38 @@ function App() {
 
   //при нажатии на кнопку save
   async function handleAddProject(projectData) {
-    const { error } = await supabase.from("Projects").insert({
-      title: projectData.title,
-      description: projectData.description,
-      dueDate: projectData.dueDate,
-    });
+    const { data, error } = await supabase
+      .from("Projects")
+      .insert({
+        title: projectData.title,
+        description: projectData.description,
+        dueDate: projectData.dueDate,
+      })
+      .select()
+      .single();
 
     if (error) {
       console.error(error);
     }
 
     setProjectsState((prevState) => {
-      const projectId = Math.random();
-
-      const newProject = {
-        ...projectData,
-        id: projectId,
-      };
-
       return {
         ...prevState,
         selectedProjectId: undefined,
-        projects: [...prevState.projects, newProject],
+        projects: [...prevState.projects, data],
       };
     });
   }
 
   //при выборе проекта
-  function handleSelectProject(id) {
-    setProjectsState((prevState) => {
+  async function handleSelectProject(id) {
+    let { data } = await supabase.from("Tasks").select("*").eq("projectId", id);
+
+    setProjectsState((prev) => {
       return {
-        ...prevState,
+        ...prev,
         selectedProjectId: id,
+        tasks: data || [],
       };
     });
   }
